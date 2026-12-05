@@ -4,16 +4,16 @@ import { Captions, ListVideo, Maximize, Minimize, Pause, Play, RectangleHorizont
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { TvSeason } from "@/lib/types";
 import { CUE_SIZES, type CueSize } from "@/lib/tv-cues";
-import { notePlaybackStarted, playNeedsRecovery, postToEmbed, recoverEmbedOrigin } from "@/lib/vidsrc";
+import { noteEmbedOrigin, notePlaybackStarted, playNeedsRecovery, postToEmbed, recoverEmbedOrigin } from "@/lib/vidsrc";
 import { cn } from "@/lib/utils";
 
 const SERVERS = [
+  { id: "bowler", label: "Bowler" },
   { id: "hog_rider", label: "Hog Rider" },
-  { id: "lavahound", label: "Lava Hound" },
   { id: "miner", label: "Miner" },
   { id: "headhunter", label: "Headhunter" },
   { id: "super_barbarian", label: "Super Barbarian" },
-  { id: "bowler", label: "Bowler" },
+  { id: "lavahound", label: "Lava Hound" },
   { id: "backup", label: "Backup" },
   { id: "auto", label: "Auto" },
 ] as const;
@@ -240,6 +240,7 @@ export function PlayerControls({
     if (useVideo) return;
     function onMessage(event: MessageEvent) {
       if (event.source !== frameRef.current?.contentWindow) return;
+      if (typeof event.origin === "string") noteEmbedOrigin(event.origin);
       const data = event.data;
       if (!data || typeof data !== "object") return;
       const name = "event" in data && typeof data.event === "string" ? data.event : "";

@@ -10,8 +10,12 @@ export type EmbedSource = {
   ) => string;
 };
 
-/** Current embed host. A new host is tried only before a picture has started. */
-export const EMBED_ORIGIN = "https://framextv.cc";
+/**
+ * The player document. framextv.cc, .xyz and .tech now redirect here.
+ * A sandboxed iframe that starts on the old host never begins playback
+ * under a normal autoplay policy, so the frame is opened on this host.
+ */
+export const EMBED_ORIGIN = "https://framextv.fun";
 
 type EmbedMessage = Record<string, unknown>;
 type EmbedTarget = {
@@ -33,6 +37,11 @@ export function notePlaybackStarted() {
   pendingPlay = null;
 }
 
+/** Remember the origin the frame actually runs on, so the next command reaches it. */
+export function noteEmbedOrigin(origin: string) {
+  if (origin.startsWith("https://")) activeOrigin = origin;
+}
+
 export function postToEmbed(frame: EmbedTarget, message: EmbedMessage) {
   const target = frame?.contentWindow;
   if (!target) return;
@@ -51,22 +60,23 @@ export function recoverEmbedOrigin(origin: string, frame?: EmbedTarget) {
 }
 
 /**
- * Order is time-to-first-frame, fastest first. Auto lets the embed probe
- * several hosts before it shows a picture, so it is the last resort.
- * A host that has already started playing is never swapped on a stall.
+ * Tried in order until a picture starts. Bowler is first because it
+ * played both a movie and a series episode when the browser blocked
+ * unmuted autoplay and the viewer pressed play. A host that has already
+ * started playing is never swapped on a stall.
  */
 export const EMBED_SOURCES: EmbedSource[] = [
+  {
+    id: "bowler",
+    label: "Bowler",
+    buildUrl: (mediaType, tmdbId, options) =>
+      buildFrameEmbed(mediaType, tmdbId, options, "bowler"),
+  },
   {
     id: "hog_rider",
     label: "Hog Rider",
     buildUrl: (mediaType, tmdbId, options) =>
       buildFrameEmbed(mediaType, tmdbId, options, "hog_rider"),
-  },
-  {
-    id: "lavahound",
-    label: "Lava Hound",
-    buildUrl: (mediaType, tmdbId, options) =>
-      buildFrameEmbed(mediaType, tmdbId, options, "lavahound"),
   },
   {
     id: "miner",
@@ -87,10 +97,10 @@ export const EMBED_SOURCES: EmbedSource[] = [
       buildFrameEmbed(mediaType, tmdbId, options, "super_barbarian"),
   },
   {
-    id: "bowler",
-    label: "Bowler",
+    id: "lavahound",
+    label: "Lava Hound",
     buildUrl: (mediaType, tmdbId, options) =>
-      buildFrameEmbed(mediaType, tmdbId, options, "bowler"),
+      buildFrameEmbed(mediaType, tmdbId, options, "lavahound"),
   },
   {
     id: "backup",

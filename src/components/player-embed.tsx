@@ -35,7 +35,7 @@ import {
   PLAYER_SANDBOX,
   stallView,
 } from "@/lib/playback-guard";
-import { EMBED_SOURCES, getEmbedUrl, postToEmbed } from "@/lib/vidsrc";
+import { EMBED_SOURCES, getEmbedUrl, noteEmbedOrigin, postToEmbed } from "@/lib/vidsrc";
 import type { MediaType, TvSeason } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -559,6 +559,7 @@ export function PlayerEmbed({
   useEffect(() => {
     function onMessage(event: MessageEvent) {
       if (event.source !== frameRef.current?.contentWindow) return;
+      if (typeof event.origin === "string") noteEmbedOrigin(event.origin);
       const data = event.data;
       if (!data || typeof data !== "object") return;
       const root = data as Record<string, unknown>;
