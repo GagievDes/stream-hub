@@ -10,6 +10,7 @@
     "build": "next build && node scripts/prepare-standalone.mjs",
     "start": "next start --port 3847",
     "lint": "eslint",
+    "test": "node --experimental-detect-module --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/lib/tv-mode.test.ts",
     "app": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win portable",
     "dist:dir": "npm run build && electron-builder --win dir",

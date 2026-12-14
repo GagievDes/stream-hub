@@ -1,7 +1,13 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
-import { TV_CHANGE_EVENT, readTvFlag, readVidaaFlag, resolveTvMode } from "@/lib/tv-mode";
+import {
+  TV_CHANGE_EVENT,
+  readTvDisplaySignals,
+  readTvFlag,
+  readVidaaFlag,
+  resolveTvMode,
+} from "@/lib/tv-mode";
 
 export function useTvMode() {
   const [tv, setTv] = useState(false);
@@ -14,6 +20,7 @@ export function useTvMode() {
           navigator.userAgent,
           readTvFlag(),
           readVidaaFlag(),
+          readTvDisplaySignals(),
         ),
       );
     };
