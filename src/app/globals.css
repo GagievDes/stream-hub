@@ -514,8 +514,10 @@ html.tv-mode .glass-dock {
   }
 }
 
-/* TV layout. Everything here is gated on html.tv-mode, which is set only for
-   ?tv=1 (persisted in sessionStorage) or a webOS user agent. */
+/* TV layout. Everything here is gated on html.tv-mode. That class is set for a
+   smart-TV user agent (webOS, Tizen, VIDAA, Philips NetTV/Saphi, HbbTV, Opera TV,
+   Android/Google TV, Fire TV), a Linux browser whose viewport looks like a 16:9
+   remote, or ?tv=1. The ?tv=1 / ?tv=0 choice is stored in localStorage. */
 .tv-top-nav,
 .tv-boot-placeholder {
   display: none;
