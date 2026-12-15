@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { MediaCard } from "@/components/media-card";
+import { TvRow, TvRowSkeleton, mediaToTvCard } from "@/components/tv-row";
+import { useTvMode } from "@/components/use-tv-mode";
 import { searchLiveChannels, LIVE_CATEGORIES, type LiveChannel } from "@/lib/live-channels";
 import { searchAll } from "@/lib/tmdb";
 import type { MediaItem } from "@/lib/types";
 
 export function SearchPage() {
+  const tv = useTvMode();
   const router = useRouter();
   const searchParams = useSearchParams();
   const query = searchParams.get("q") ?? "";
@@ -65,13 +68,17 @@ export function SearchPage() {
   }
 
   return (
-    <main className="search-page mx-auto w-full max-w-6xl flex-1 px-5 py-10">
-      <div className="mb-8 max-w-2xl">
-        <h1 className="library-title">Search</h1>
-        <p className="library-lead">Movies, series, and live channels</p>
+    <main className={tv ? "search-page mx-auto w-full max-w-6xl flex-1 px-5 py-10" : "search-page tv-library"}>
+      <div className={tv ? "mb-8 max-w-2xl" : "tv-library-head"}>
+        <h1 className={tv ? "library-title" : undefined}>Search</h1>
+        <p className={tv ? "library-lead" : undefined}>Movies, series, and live channels</p>
       </div>
 
-      <form onSubmit={onSubmit} className="library-search mb-10 max-w-2xl" role="search">
+      <form
+        onSubmit={onSubmit}
+        className={tv ? "library-search mb-10 max-w-2xl" : "library-search desktop-search-form"}
+        role="search"
+      >
         <Search className="size-4 shrink-0 text-white/55" />
         <input
           id="global-search"
@@ -88,14 +95,21 @@ export function SearchPage() {
           {error}
         </div>
       ) : loading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div
-              key={index}
-              className="aspect-[2/3] animate-pulse rounded-[18px] bg-[var(--surface)]"
-            />
-          ))}
-        </div>
+        tv ? (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div
+                key={index}
+                className="aspect-[2/3] animate-pulse rounded-[18px] bg-[var(--surface)]"
+              />
+            ))}
+          </div>
+        ) : (
+          <>
+            <TvRowSkeleton />
+            <TvRowSkeleton />
+          </>
+        )
       ) : movies.length + series.length + channels.length === 0 ? (
         <div className="empty-panel px-6 py-16 text-center">
           <p className="text-lg text-[var(--fg)]">No results</p>
@@ -104,11 +118,19 @@ export function SearchPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-12">
-          <ResultGroup title="Movies" items={movies} />
-          <ResultGroup title="TV Series" items={series} />
-          {channels.length > 0 ? <LiveResults channels={channels} /> : null}
-        </div>
+        tv ? (
+          <div className="space-y-12">
+            <ResultGroup title="Movies" items={movies} />
+            <ResultGroup title="TV Series" items={series} />
+            {channels.length > 0 ? <LiveResults channels={channels} /> : null}
+          </div>
+        ) : (
+          <div className="desktop-search-results">
+            <TvRow title="Movies" cards={movies.map(mediaToTvCard)} />
+            <TvRow title="TV Series" cards={series.map(mediaToTvCard)} />
+            {channels.length > 0 ? <LiveResults channels={channels} /> : null}
+          </div>
+        )
       )}
     </main>
   );

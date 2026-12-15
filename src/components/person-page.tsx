@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { MediaCard } from "@/components/media-card";
+import { TvRow, mediaToTvCard, type TvCard } from "@/components/tv-row";
+import { useTvMode } from "@/components/use-tv-mode";
 import {
   getPerson,
   getPersonCredits,
@@ -13,7 +15,19 @@ import {
 } from "@/lib/tmdb";
 import type { PersonCredit, PersonDetails } from "@/lib/types";
 
+function creditCards(items: PersonCredit[]): TvCard[] {
+  return items.slice(0, 20).map((item) => {
+    const card = mediaToTvCard(item);
+    const character = item.character?.trim();
+    return {
+      ...card,
+      subtitle: [card.subtitle, character].filter(Boolean).join(" · "),
+    };
+  });
+}
+
 export function PersonPage({ id }: { id: number }) {
+  const tv = useTvMode();
   const [person, setPerson] = useState<PersonDetails | null>(null);
   const [credits, setCredits] = useState<PersonCredit[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -70,8 +84,8 @@ export function PersonPage({ id }: { id: number }) {
   const shows = credits.filter((c) => c.mediaType === "tv");
   const photo = profileUrl(person.profilePath, "h632");
 
-  return (
-    <div className="person-page mx-auto w-full max-w-6xl flex-1 px-5 py-10">
+  const profile = (
+    <>
       <Link
         href="/"
         className="back-link mb-8 inline-flex items-center gap-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--fg)]"
@@ -122,31 +136,45 @@ export function PersonPage({ id }: { id: number }) {
           ) : null}
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <div className={tv ? "person-page mx-auto w-full max-w-6xl flex-1 px-5 py-10" : "person-page tv-library"}>
+      {tv ? profile : <div className="desktop-person-hero">{profile}</div>}
 
       {movies.length > 0 ? (
-        <section className="mt-12">
-          <h2 className="mb-4 font-[family-name:var(--font-display)] text-2xl tracking-wide">
-            Movies
-          </h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {movies.slice(0, 20).map((item) => (
-              <MediaCard key={`movie-${item.id}`} item={item} />
-            ))}
-          </div>
-        </section>
+        tv ? (
+          <section className="mt-12">
+            <h2 className="mb-4 font-[family-name:var(--font-display)] text-2xl tracking-wide">
+              Movies
+            </h2>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {movies.slice(0, 20).map((item) => (
+                <MediaCard key={`movie-${item.id}`} item={item} />
+              ))}
+            </div>
+          </section>
+        ) : (
+          <TvRow title="Movies" cards={creditCards(movies)} />
+        )
       ) : null}
 
       {shows.length > 0 ? (
-        <section className="mt-12">
-          <h2 className="mb-4 font-[family-name:var(--font-display)] text-2xl tracking-wide">
-            TV Series
-          </h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {shows.slice(0, 20).map((item) => (
-              <MediaCard key={`tv-${item.id}`} item={item} />
-            ))}
-          </div>
-        </section>
+        tv ? (
+          <section className="mt-12">
+            <h2 className="mb-4 font-[family-name:var(--font-display)] text-2xl tracking-wide">
+              TV Series
+            </h2>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {shows.slice(0, 20).map((item) => (
+                <MediaCard key={`tv-${item.id}`} item={item} />
+              ))}
+            </div>
+          </section>
+        ) : (
+          <TvRow title="TV Series" cards={creditCards(shows)} />
+        )
       ) : null}
 
       {movies.length === 0 && shows.length === 0 ? (

@@ -1738,3 +1738,771 @@ html.tv-mode .tv-cast-scroller .cast-thumb {
   white-space: pre-line;
   pointer-events: none;
 }
+
+/* Desktop Netflix shell.
+   Same classes as the TV layout, scaled for a mouse, a keyboard, and a
+   window that is not a 16:9 television. Every rule is under html:not(.tv-mode)
+   so the TV stylesheet above stays the one that paints a real set. */
+html:not(.tv-mode) {
+  --desk-poster: clamp(128px, 14vw, 188px);
+  --desk-gutter: clamp(16px, 3vw, 52px);
+  --desk-gap: clamp(10px, 1.1vw, 16px);
+}
+
+html:not(.tv-mode) body {
+  padding-bottom: 36px;
+  background: #000;
+}
+
+html.native-app:not(.tv-mode) body {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+html:not(.tv-mode) .glass-dock,
+html:not(.tv-mode) .header-search {
+  display: none;
+}
+
+html:not(.tv-mode) .site-header {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 62%, rgba(0, 0, 0, 0) 100%);
+}
+
+html:not(.tv-mode) body:not(:has(.tv-home)) .site-header {
+  background: rgba(0, 0, 0, 0.94);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html:not(.tv-mode) .header-bar {
+  gap: 4px;
+}
+
+html:not(.tv-mode) .brand {
+  flex: none;
+}
+
+html:not(.tv-mode) .tv-top-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-left: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html:not(.tv-mode) .tv-top-nav::-webkit-scrollbar {
+  display: none;
+}
+
+html:not(.tv-mode) .tv-top-nav a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+html:not(.tv-mode) .tv-top-nav a.on,
+html:not(.tv-mode) .tv-top-nav a:hover {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+html:not(.tv-mode) .tv-top-nav a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+html:not(.tv-mode) .desktop-browse:has(.tv-home) {
+  margin-top: -64px;
+}
+
+html:not(.tv-mode) .tv-home {
+  background: #000;
+}
+
+html:not(.tv-mode) .tv-hero,
+html:not(.tv-mode) .tv-detail-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: #141414;
+}
+
+html:not(.tv-mode) .tv-hero {
+  height: min(68vh, 560px);
+  min-height: 380px;
+}
+
+html:not(.tv-mode) .tv-detail-hero {
+  height: min(56vh, 500px);
+  min-height: 360px;
+}
+
+html:not(.tv-mode) .tv-hero-art,
+html:not(.tv-mode) .tv-hero-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html:not(.tv-mode) .tv-hero-art {
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+html:not(.tv-mode) .tv-hero-shade {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.55) 38%, rgba(0, 0, 0, 0.08) 68%, rgba(0, 0, 0, 0.28) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 24%, rgba(0, 0, 0, 0.2) 62%, #000 100%);
+}
+
+html:not(.tv-mode) .tv-hero-copy,
+html:not(.tv-mode) .tv-detail-copy {
+  position: relative;
+  z-index: 1;
+  width: min(720px, 100%);
+  padding: 108px var(--desk-gutter) 36px;
+}
+
+html:not(.tv-mode) .tv-detail-copy {
+  padding-top: 28px;
+  padding-bottom: 32px;
+}
+
+html:not(.tv-mode) .tv-hero-kicker {
+  margin: 0 0 8px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+html:not(.tv-mode) .tv-hero-title {
+  margin: 0;
+  font-size: clamp(34px, 4vw, 64px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
+}
+
+html:not(.tv-mode) .tv-hero-meta {
+  margin: 12px 0 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 14px;
+}
+
+html:not(.tv-mode) .tv-hero-overview {
+  display: -webkit-box;
+  margin: 12px 0 0;
+  max-width: 52ch;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 16px;
+  line-height: 1.4;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+html:not(.tv-mode) .tv-detail .tv-hero-overview {
+  -webkit-line-clamp: 4;
+}
+
+html:not(.tv-mode) .tv-hero-actions,
+html:not(.tv-mode) .tv-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+html:not(.tv-mode) .tv-btn,
+html:not(.tv-mode) .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+html:not(.tv-mode) .back-link {
+  width: fit-content;
+  border-color: rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+html:not(.tv-mode) .tv-detail-back {
+  margin-bottom: 16px;
+}
+
+html:not(.tv-mode) .tv-btn svg,
+html:not(.tv-mode) .back-link svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+html:not(.tv-mode) .tv-btn-info svg,
+html:not(.tv-mode) .back-link svg {
+  fill: none;
+}
+
+html:not(.tv-mode) .tv-btn-play {
+  background: #fff;
+  color: #111;
+}
+
+html:not(.tv-mode) .tv-btn-info {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(109, 109, 110, 0.7);
+  color: #fff;
+}
+
+html:not(.tv-mode) .tv-btn:hover,
+html:not(.tv-mode) .back-link:hover {
+  transform: scale(1.04);
+}
+
+html:not(.tv-mode) .tv-btn:focus-visible,
+html:not(.tv-mode) .back-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+html:not(.tv-mode) .tv-rows,
+html:not(.tv-mode) .tv-library,
+html:not(.tv-mode) .tv-detail {
+  background: #000;
+  padding-bottom: 28px;
+}
+
+html:not(.tv-mode) .tv-library-head,
+html:not(.tv-mode) .desktop-person-hero {
+  padding: 28px var(--desk-gutter) 6px;
+}
+
+html:not(.tv-mode) .tv-library-head h1,
+html:not(.tv-mode) .desktop-person-hero h1 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+html:not(.tv-mode) .tv-library-head p {
+  margin: 10px 0 0;
+  max-width: 46ch;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 15px;
+}
+
+html:not(.tv-mode) .tv-library-head .library-search,
+html:not(.tv-mode) .desktop-search-form {
+  max-width: 560px;
+  margin-top: 16px;
+}
+
+html:not(.tv-mode) .desktop-search-form {
+  margin-right: var(--desk-gutter);
+  margin-left: var(--desk-gutter);
+}
+
+html:not(.tv-mode) .search-page.tv-library .empty-panel {
+  margin: 8px var(--desk-gutter) 28px;
+}
+
+html:not(.tv-mode) .tv-row-title {
+  margin: 0;
+  padding: 8px var(--desk-gutter) 0;
+  font-size: clamp(18px, 1.6vw, 22px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+html:not(.tv-mode) .tv-row-frame {
+  position: relative;
+}
+
+html:not(.tv-mode) .tv-row-scroller {
+  display: flex;
+  gap: var(--desk-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 22px var(--desk-gutter) 18px;
+  scroll-padding-inline: var(--desk-gutter);
+}
+
+html:not(.tv-mode) .tv-row-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+html:not(.tv-mode) .tv-card-wrap {
+  position: relative;
+  flex: none;
+  width: var(--desk-poster);
+}
+
+html:not(.tv-mode) .tv-card-wrap:hover,
+html:not(.tv-mode) .tv-card-wrap:focus-within {
+  z-index: 2;
+}
+
+html:not(.tv-mode) .tv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: var(--desk-poster);
+  color: #fff;
+  scroll-margin: 88px;
+}
+
+html:not(.tv-mode) .tv-card-poster {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #1b1b1b;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: transform 0.18s ease, outline-color 0.18s ease;
+}
+
+html:not(.tv-mode) .tv-card-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html:not(.tv-mode) .tv-card-fallback {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  padding: 12px;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 42px;
+}
+
+html:not(.tv-mode) .tv-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+html:not(.tv-mode) .tv-card-sub {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+}
+
+html:not(.tv-mode) .tv-card:hover .tv-card-poster,
+html:not(.tv-mode) .tv-card:focus-visible .tv-card-poster {
+  transform: scale(1.06);
+  outline-color: #fff;
+}
+
+html:not(.tv-mode) .tv-card-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+  cursor: pointer;
+}
+
+html:not(.tv-mode) .tv-card-remove svg {
+  width: 16px;
+  height: 16px;
+}
+
+html:not(.tv-mode) .tv-card-wrap:hover .tv-card-remove,
+html:not(.tv-mode) .tv-card-wrap:focus-within .tv-card-remove {
+  display: grid;
+}
+
+html:not(.tv-mode) .tv-row-arrow {
+  position: absolute;
+  top: 22px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: calc(var(--desk-poster) * 1.5);
+  padding: 0;
+  border: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent);
+  color: #fff;
+  cursor: pointer;
+}
+
+html:not(.tv-mode) .tv-row-arrow.is-right {
+  right: 0;
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0.55), transparent);
+}
+
+html:not(.tv-mode) .tv-row-arrow.is-left {
+  left: 0;
+}
+
+html:not(.tv-mode) .tv-row-arrow span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+html:not(.tv-mode) .tv-row-arrow svg {
+  width: 22px;
+  height: 22px;
+}
+
+html:not(.tv-mode) .tv-row-arrow:hover span,
+html:not(.tv-mode) .tv-row-arrow:focus-visible span {
+  background: #fff;
+  color: #111;
+}
+
+@media (hover: hover) {
+  html:not(.tv-mode) .tv-row-arrow {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html:not(.tv-mode) .tv-row:hover .tv-row-arrow,
+  html:not(.tv-mode) .tv-row:focus-within .tv-row-arrow {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+html:not(.tv-mode) .tv-skel {
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  animation: tv-pulse 1.4s ease-in-out infinite;
+}
+
+html:not(.tv-mode) .tv-skel-poster {
+  width: var(--desk-poster);
+  aspect-ratio: 2 / 3;
+}
+
+html:not(.tv-mode) .tv-skel-heading {
+  width: 180px;
+  height: 18px;
+  margin: 10px var(--desk-gutter) 0;
+}
+
+html:not(.tv-mode) .tv-skel-kicker {
+  width: 90px;
+  height: 12px;
+}
+
+html:not(.tv-mode) .tv-skel-title {
+  width: min(420px, 70%);
+  height: 42px;
+  margin-top: 14px;
+}
+
+html:not(.tv-mode) .tv-skel-text {
+  width: min(360px, 60%);
+  height: 48px;
+  margin-top: 14px;
+}
+
+html:not(.tv-mode) .tv-skel-buttons {
+  width: 220px;
+  height: 44px;
+  margin-top: 18px;
+}
+
+html:not(.tv-mode) .tv-message {
+  margin: 0;
+  padding: 18px var(--desk-gutter);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 16px;
+}
+
+html:not(.tv-mode) .desktop-genre-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px var(--desk-gutter) 0;
+}
+
+html:not(.tv-mode) .desktop-genres .shelf-tabs {
+  margin-bottom: 0;
+}
+
+html:not(.tv-mode) .tv-detail {
+  min-height: calc(100vh - 64px);
+}
+
+html:not(.tv-mode) .tv-season-row {
+  position: sticky;
+  top: 64px;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 12px var(--desk-gutter) 8px;
+  background: linear-gradient(#000 72%, rgba(0, 0, 0, 0.92) 100%);
+}
+
+html:not(.tv-mode) .tv-season-row::-webkit-scrollbar {
+  display: none;
+}
+
+html:not(.tv-mode) .tv-season {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+html:not(.tv-mode) .tv-season:hover,
+html:not(.tv-mode) .tv-season[aria-pressed="true"] {
+  background: #fff;
+  color: #111;
+}
+
+html:not(.tv-mode) .tv-episode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 4px var(--desk-gutter) 12px;
+  list-style: none;
+}
+
+html:not(.tv-mode) .tv-episode {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+  gap: 14px;
+  width: min(880px, 100%);
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+html:not(.tv-mode) .tv-episode:hover,
+html:not(.tv-mode) .tv-episode:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html:not(.tv-mode) .tv-episode-still {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #1c1c1c;
+}
+
+html:not(.tv-mode) .tv-episode-still img,
+html:not(.tv-mode) .tv-episode-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html:not(.tv-mode) .tv-episode-fallback {
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+html:not(.tv-mode) .tv-episode-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+html:not(.tv-mode) .tv-episode-progress span {
+  display: block;
+  height: 100%;
+  background: #fff;
+}
+
+html:not(.tv-mode) .tv-episode-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+html:not(.tv-mode) .tv-episode-topline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html:not(.tv-mode) .tv-episode-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+html:not(.tv-mode) .tv-episode-runtime {
+  flex: none;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 13px;
+}
+
+html:not(.tv-mode) .tv-episode-overview {
+  display: -webkit-box;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+html:not(.tv-mode) .tv-detail-cast {
+  padding: 8px var(--desk-gutter) 28px;
+}
+
+html:not(.tv-mode) .tv-detail-cast h2,
+html:not(.tv-mode) .desktop-search-results > section > h2 {
+  margin: 0;
+  padding: 8px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+
+html:not(.tv-mode) .desktop-search-results > section {
+  padding: 8px var(--desk-gutter) 24px;
+}
+
+html:not(.tv-mode) .tv-cast-scroller {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 8px 0 16px;
+}
+
+html:not(.tv-mode) .tv-cast-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+html:not(.tv-mode) .tv-cast-scroller .cast-thumb {
+  width: 104px;
+}
+
+html:not(.tv-mode) .desktop-player-screen {
+  padding: 20px var(--desk-gutter) 56px;
+}
+
+html:not(.tv-mode) .desktop-player-bar {
+  margin-bottom: 14px;
+}
+
+html:not(.tv-mode) .desktop-player-screen .player-shell {
+  border-radius: 12px;
+}
+
+@media (max-width: 760px) {
+  html:not(.tv-mode) .brand-name {
+    display: none;
+  }
+
+  html:not(.tv-mode) .header-bar {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  html:not(.tv-mode) .tv-top-nav {
+    margin-left: 8px;
+    gap: 2px;
+  }
+
+  html:not(.tv-mode) .tv-top-nav a {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  html:not(.tv-mode) .tv-hero,
+  html:not(.tv-mode) .tv-detail-hero {
+    min-height: 320px;
+    height: auto;
+  }
+
+  html:not(.tv-mode) .tv-hero-copy,
+  html:not(.tv-mode) .tv-detail-copy {
+    padding-top: 92px;
+  }
+
+  html:not(.tv-mode) .tv-detail-copy {
+    padding-top: 20px;
+  }
+
+  html:not(.tv-mode) .tv-episode {
+    grid-template-columns: 1fr;
+  }
+
+  html:not(.tv-mode) .tv-episode-still {
+    max-width: 320px;
+  }
+}
