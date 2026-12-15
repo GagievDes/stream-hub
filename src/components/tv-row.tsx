@@ -50,6 +50,9 @@ export function TvRow({ title, cards }: { title: string; cards: TvCard[] }) {
     update();
 
     const onWheel = (event: WheelEvent) => {
+      /* Vertical wheel scrolls the page on a mouse. Only a remote-style TV
+         layout turns that gesture into a horizontal row scroll. */
+      if (!document.documentElement.classList.contains("tv-mode")) return;
       if (el.scrollWidth <= el.clientWidth + 1) return;
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       let delta = event.deltaY;

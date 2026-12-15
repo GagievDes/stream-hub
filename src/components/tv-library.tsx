@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { SearchBar } from "@/components/search-bar";
 import { TvRow, TvRowSkeleton, mediaToTvCard, type TvCard } from "@/components/tv-row";
 import {
@@ -24,6 +24,7 @@ export function TvLibrary({
   searchItems,
   error,
   loading,
+  children,
 }: {
   mediaType: MediaType;
   label: string;
@@ -35,6 +36,7 @@ export function TvLibrary({
   searchItems: MediaItem[];
   error: string | null;
   loading: boolean;
+  children?: ReactNode;
 }) {
   const [continued, setContinued] = useState<ContinueItem[]>([]);
 
@@ -96,6 +98,7 @@ export function TvLibrary({
           ))}
         </>
       )}
+      {children}
     </main>
   );
 }
