@@ -51,6 +51,7 @@ export function TvDetail({
   explicitSeason,
   explicitEpisode,
   backHref,
+  desktop = false,
 }: {
   mediaType: MediaType;
   id: number;
@@ -60,6 +61,8 @@ export function TvDetail({
   explicitSeason?: number;
   explicitEpisode?: number;
   backHref: string;
+  /** Mouse layout: a way back from the player. Omitted on TV so the tree stays the same. */
+  desktop?: boolean;
 }) {
   const open = useWatchOpen();
   const [revision, setRevision] = useState(0);
@@ -122,6 +125,13 @@ export function TvDetail({
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   }
 
+  function closePlayer() {
+    const url = new URL(window.location.href);
+    url.hash = "";
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }
+
   const progress = useMemo(() => {
     void revision;
     return readProgressMap();
@@ -144,7 +154,15 @@ export function TvDetail({
 
   if (open && request) {
     return (
-      <div className="tv-detail">
+      <div className={desktop ? "tv-detail desktop-detail desktop-player-screen" : "tv-detail"}>
+        {desktop ? (
+          <div className="desktop-player-bar">
+            <button type="button" className="back-link" onClick={closePlayer}>
+              <ArrowLeft aria-hidden="true" />
+              Back to title
+            </button>
+          </div>
+        ) : null}
         <PlayerEmbed
           key={request.token}
           mediaType={mediaType}
@@ -162,8 +180,12 @@ export function TvDetail({
   }
 
   return (
-    <div className="tv-detail">
-      <section className="tv-detail-hero" aria-label={details.title}>
+    <div className={desktop ? "tv-detail desktop-detail" : "tv-detail"}>
+      <section
+        className="tv-detail-hero"
+        id={desktop ? "about" : undefined}
+        aria-label={details.title}
+      >
         {art ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="tv-hero-art" src={art} alt="" decoding="async" />
