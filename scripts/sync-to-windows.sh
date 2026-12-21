@@ -37,9 +37,17 @@ tar -cf - \
   --exclude=./out \
   . | tar -C "$DEST" -xf -
 
-# Keep / write API key on the Windows copy
+# Bring over this machine's .env.local when Windows does not have one yet.
+if [[ -f .env.local && ! -f "$DEST/.env.local" ]]; then
+  cp .env.local "$DEST/.env.local"
+fi
+
 if [[ ! -f "$DEST/.env.local" ]]; then
-  printf 'TMDB_API_KEY=e568d7c77dd8fe416b1bb51b6f682466\n' > "$DEST/.env.local"
+  echo
+  echo "TMDB_API_KEY is not set on the Windows copy."
+  echo "Copy .env.example to .env.local in:"
+  echo "  C:\\Users\\$WIN_USER\\stream-hub"
+  echo "and set TMDB_API_KEY before you start the app."
 fi
 
 echo

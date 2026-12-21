@@ -72,15 +72,15 @@ type TmdbSeasonDetails = {
   }[];
 };
 
-const FALLBACK_TMDB_KEY = "e568d7c77dd8fe416b1bb51b6f682466";
-
 function apiKey(): string {
   const key =
     process.env.NEXT_PUBLIC_TMDB_API_KEY?.trim() ||
     process.env.TMDB_API_KEY?.trim() ||
-    FALLBACK_TMDB_KEY;
+    "";
   if (!key) {
-    throw new Error("TMDB_API_KEY is not configured");
+    throw new Error(
+      "TMDB_API_KEY is not set. Add it to .env.local (see .env.example) and restart.",
+    );
   }
   return key;
 }
