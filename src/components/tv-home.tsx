@@ -13,7 +13,7 @@ import {
 } from "@/lib/continue-watching";
 import { watchHref } from "@/lib/paths";
 import { TV_HOME_ROWS } from "@/lib/tv-rows";
-import { backdropUrl, getCatalog, getDetails, yearFromDate } from "@/lib/tmdb";
+import { backdropUrl, discoverByProvider, getCatalog, getDetails, mapLimit, yearFromDate } from "@/lib/tmdb";
 import type { MediaDetails, MediaItem } from "@/lib/types";
 
 function continueCards(items: ContinueItem[]): TvCard[] {
@@ -65,16 +65,17 @@ export function TvHome() {
     let cancelled = false;
 
     void (async () => {
-      const loaded = await Promise.all(
-        TV_HOME_ROWS.map(async (row) => {
-          try {
-            const items = await getCatalog(row.mediaType, row.catalog);
-            return { key: row.key, title: row.title, items };
-          } catch {
-            return { key: row.key, title: row.title, items: [] as MediaItem[] };
-          }
-        }),
-      );
+      const loaded = await mapLimit(TV_HOME_ROWS, 6, async (row) => {
+        try {
+          const items =
+            row.providerIds && row.sort
+              ? await discoverByProvider(row.mediaType, row.providerIds, row.sort)
+              : await getCatalog(row.mediaType, row.catalog ?? "popular");
+          return { key: row.key, title: row.title, items };
+        } catch {
+          return { key: row.key, title: row.title, items: [] as MediaItem[] };
+        }
+      });
       if (cancelled) return;
       setGroups(loaded);
       setFeatured(pickFeatured(loaded));
