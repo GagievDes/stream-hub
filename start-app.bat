@@ -19,9 +19,13 @@ set "NPM=npm.cmd"
 where npm.cmd >nul 2>nul
 if errorlevel 1 set "NPM=npm"
 
-if not exist ".env.local" (
-  echo Creating .env.local ...
-  > ".env.local" echo TMDB_API_KEY=e568d7c77dd8fe416b1bb51b6f682466
+echo Checking for a TMDB API key...
+node scripts\load-tmdb-key.mjs
+if errorlevel 1 (
+  echo.
+  echo The app was not started.
+  pause
+  exit /b 1
 )
 
 REM Never reuse a broken/partial install copied from WSL

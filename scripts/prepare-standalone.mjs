@@ -1,5 +1,6 @@
-import { cpSync, existsSync, mkdirSync, writeFileSync, readFileSync } from "fs";
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "fs";
 import { join } from "path";
+import { requireTmdbKey } from "./load-tmdb-key.mjs";
 
 const root = process.cwd();
 const standalone = join(root, ".next", "standalone");
@@ -19,17 +20,13 @@ if (existsSync(publicSrc)) {
   cpSync(publicSrc, publicDest, { recursive: true });
 }
 
-const envSrc = join(root, ".env.local");
 const envDest = join(standalone, ".env.local");
-if (existsSync(envSrc)) {
-  cpSync(envSrc, envDest);
-} else {
-  writeFileSync(
-    envDest,
-    "TMDB_API_KEY=e568d7c77dd8fe416b1bb51b6f682466\n",
-    "utf8",
-  );
-}
+const tmdbKey = requireTmdbKey(root);
+writeFileSync(
+  envDest,
+  `TMDB_API_KEY=${tmdbKey}\nNEXT_PUBLIC_TMDB_API_KEY=${tmdbKey}\n`,
+  "utf8",
+);
 
 // Sanity: server entry must exist
 const serverJs = join(standalone, "server.js");
@@ -39,4 +36,4 @@ if (!existsSync(serverJs)) {
 }
 
 console.log("Standalone app prepared at .next/standalone");
-console.log("Env key present:", Boolean(readFileSync(envDest, "utf8").includes("TMDB_API_KEY=")));
+console.log("TMDB key written for the desktop app.");

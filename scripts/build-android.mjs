@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { requireTmdbKey } from "./load-tmdb-key.mjs";
 
 const root = process.cwd();
 const isWin = process.platform === "win32";
@@ -23,10 +24,7 @@ function run(command, args, extraEnv = {}) {
   }
 }
 
-const tmdbKey =
-  process.env.NEXT_PUBLIC_TMDB_API_KEY?.trim() ||
-  process.env.TMDB_API_KEY?.trim() ||
-  "e568d7c77dd8fe416b1bb51b6f682466";
+const tmdbKey = requireTmdbKey(root);
 
 const apiDir = join(root, "src", "app", "api");
 const apiBackup = join(root, "src", "app", "_api_android_backup");
@@ -40,6 +38,7 @@ try {
   run(isWin ? "npx.cmd" : "npx", ["next", "build"], {
     STRAIN_STATIC: "1",
     NEXT_PUBLIC_STATIC: "1",
+    TMDB_API_KEY: tmdbKey,
     NEXT_PUBLIC_TMDB_API_KEY: tmdbKey,
   });
 } finally {

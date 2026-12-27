@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session } = require("electron");
+const { app, BrowserWindow, dialog, session } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { spawn } = require("child_process");
@@ -112,8 +112,17 @@ function readEnvFile(filePath) {
   }
 }
 
+function keyFromMap(map) {
+  return (
+    (map.NEXT_PUBLIC_TMDB_API_KEY || "").trim() ||
+    (map.TMDB_API_KEY || "").trim() ||
+    ""
+  );
+}
+
 function resolveTmdbKey() {
-  if (process.env.TMDB_API_KEY?.trim()) return process.env.TMDB_API_KEY.trim();
+  const fromProcess = keyFromMap(process.env);
+  if (fromProcess) return fromProcess;
 
   const candidates = [];
   if (app.isPackaged) {
@@ -124,12 +133,11 @@ function resolveTmdbKey() {
   }
 
   for (const file of candidates) {
-    const key = readEnvFile(file).TMDB_API_KEY?.trim();
+    const key = keyFromMap(readEnvFile(file));
     if (key) return key;
   }
 
-  // Local-only fallback (same key used in start-app.bat)
-  return "e568d7c77dd8fe416b1bb51b6f682466";
+  return "";
 }
 
 function waitForServer(url, attempts = 100) {
@@ -152,6 +160,16 @@ function waitForServer(url, attempts = 100) {
 
 function startNextServer() {
   const tmdbKey = resolveTmdbKey();
+  if (!tmdbKey) {
+    const message = [
+      "TMDB_API_KEY is not set.",
+      "Copy .env.example to .env.local, paste your key from https://www.themoviedb.org/settings/api, and rebuild.",
+    ].join("\n\n");
+    console.error(message);
+    dialog.showErrorBox("Strain Stream", message);
+    app.exit(1);
+    return false;
+  }
 
   if (app.isPackaged) {
     // Run the Next standalone server using Electron as Node
@@ -169,7 +187,7 @@ function startNextServer() {
       },
       windowsHide: true,
     });
-    return;
+    return true;
   }
 
   const isWin = process.platform === "win32";
@@ -180,6 +198,7 @@ function startNextServer() {
     env: { ...process.env, TMDB_API_KEY: tmdbKey },
     shell: isWin,
   });
+  return true;
 }
 
 function resolveAppIcon() {
@@ -219,7 +238,7 @@ async function createWindow() {
 
 app.whenReady().then(async () => {
   installAdBlock();
-  startNextServer();
+  if (!startNextServer()) return;
   await waitForServer(APP_URL);
   await createWindow();
 

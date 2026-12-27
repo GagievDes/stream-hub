@@ -19,6 +19,15 @@ if not defined ANDROID_HOME (
 )
 if not defined ANDROID_SDK_ROOT if defined ANDROID_HOME set "ANDROID_SDK_ROOT=%ANDROID_HOME%"
 
+echo Checking for a TMDB API key...
+node scripts\load-tmdb-key.mjs
+if errorlevel 1 (
+  echo.
+  echo The APK was not built.
+  pause
+  exit /b 1
+)
+
 call npm.cmd install
 if errorlevel 1 (
   echo npm install failed.

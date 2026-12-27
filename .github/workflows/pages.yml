@@ -38,6 +38,9 @@ jobs:
         run: npm run pages
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # Repository secret: Settings → Secrets and variables → Actions → TMDB_API_KEY
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          NEXT_PUBLIC_TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
