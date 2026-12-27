@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, Play } from "lucide-react";
 import { CastRow } from "@/components/cast-row";
 import { PlayerEmbed } from "@/components/player-embed";
-import { backdropUrl, posterUrl, yearFromDate } from "@/lib/tmdb";
+import { MY_LIST_EVENT, isOnMyList, toggleMyList } from "@/lib/my-list";
+import { backdropUrl, getTitleServices, posterUrl, yearFromDate } from "@/lib/tmdb";
 import type { CastMember, MediaDetails, MediaType, TvSeason } from "@/lib/types";
 import {
   episodeStartAt,
@@ -102,6 +103,30 @@ export function TvDetail({
     }
     return seriesResume(id, seasons);
   }, [revision, mediaType, id, seasons]);
+
+  const [services, setServices] = useState<string[]>([]);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getTitleServices(mediaType, id)
+      .then((names) => {
+        if (!cancelled) setServices(names);
+      })
+      .catch(() => {
+        if (!cancelled) setServices([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mediaType, id]);
+
+  useEffect(() => {
+    const sync = () => setSaved(isOnMyList(mediaType, id));
+    sync();
+    window.addEventListener(MY_LIST_EVENT, sync);
+    return () => window.removeEventListener(MY_LIST_EVENT, sync);
+  }, [mediaType, id]);
 
   const [browseSeason, setBrowseSeason] = useState(
     () => explicitSeason ?? (mediaType === "tv" ? seriesResume(id, seasons).season : 1),
@@ -200,6 +225,11 @@ export function TvDetail({
           <h1 className="tv-hero-title">{details.title}</h1>
           {meta.length > 0 ? <p className="tv-hero-meta">{meta.join("  ·  ")}</p> : null}
           {details.overview ? <p className="tv-hero-overview">{details.overview}</p> : null}
+          {services.length > 0 ? (
+            <p className="tv-services">Streaming on {services.join(" · ")}</p>
+          ) : (
+            <p className="tv-services">Not included with a streaming service in this country.</p>
+          )}
           <div className="tv-detail-actions tv-hero-actions">
             <button
               type="button"
@@ -219,6 +249,13 @@ export function TvDetail({
                 Play from start
               </button>
             ) : null}
+            <button
+              type="button"
+              className="tv-btn tv-btn-info"
+              onClick={() => setSaved(toggleMyList(details))}
+            >
+              {saved ? "Remove from My List" : "My List"}
+            </button>
           </div>
         </div>
       </section>

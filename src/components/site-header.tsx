@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
+import { RegionPicker } from "@/components/region-picker";
 import { publicAsset } from "@/lib/utils";
 
 const LINKS = [
@@ -79,6 +80,7 @@ export function SiteHeader() {
               </Link>
             ))}
           </nav>
+          <RegionPicker />
           <Link
             href="/search"
             className="header-search"

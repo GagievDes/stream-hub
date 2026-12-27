@@ -105,11 +105,88 @@ const REGION_BY_LANGUAGE: Record<string, string> = {
   en: "US",
 };
 
-/** Region whose streaming catalog TMDB should use. `hu-HU` and `hu` both become HU. */
-export function watchRegion(): string {
+export const REGION_STORAGE_KEY = "strain-stream-region";
+export const REGION_EVENT = "strain-region-change";
+
+export const WATCH_COUNTRIES: { code: string; name: string }[] = [
+  { code: "HU", name: "Hungary" },
+  { code: "AT", name: "Austria" },
+  { code: "DE", name: "Germany" },
+  { code: "SK", name: "Slovakia" },
+  { code: "RO", name: "Romania" },
+  { code: "CZ", name: "Czechia" },
+  { code: "PL", name: "Poland" },
+  { code: "HR", name: "Croatia" },
+  { code: "SI", name: "Slovenia" },
+  { code: "RS", name: "Serbia" },
+  { code: "GB", name: "United Kingdom" },
+  { code: "IE", name: "Ireland" },
+  { code: "US", name: "United States" },
+  { code: "CA", name: "Canada" },
+  { code: "AU", name: "Australia" },
+  { code: "FR", name: "France" },
+  { code: "IT", name: "Italy" },
+  { code: "ES", name: "Spain" },
+  { code: "NL", name: "Netherlands" },
+  { code: "BE", name: "Belgium" },
+  { code: "CH", name: "Switzerland" },
+  { code: "SE", name: "Sweden" },
+  { code: "NO", name: "Norway" },
+  { code: "DK", name: "Denmark" },
+  { code: "FI", name: "Finland" },
+  { code: "PT", name: "Portugal" },
+  { code: "GR", name: "Greece" },
+  { code: "TR", name: "Turkey" },
+  { code: "JP", name: "Japan" },
+  { code: "KR", name: "South Korea" },
+  { code: "BR", name: "Brazil" },
+  { code: "MX", name: "Mexico" },
+  { code: "IN", name: "India" },
+];
+
+function detectedRegion(): string {
   if (typeof navigator === "undefined") return "US";
   const language = navigator.language || navigator.languages?.[0] || "en-US";
   const match = /[-_]([A-Za-z]{2})\b/.exec(language);
   if (match) return match[1].toUpperCase();
   return REGION_BY_LANGUAGE[language.slice(0, 2).toLowerCase()] || "US";
+}
+
+export function readStoredRegion(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(REGION_STORAGE_KEY);
+    if (stored && /^[A-Z]{2}$/.test(stored)) return stored;
+  } catch {
+    // Storage can be blocked in a TV webview.
+  }
+  return null;
+}
+
+export function saveRegion(code: string) {
+  const region = code.toUpperCase();
+  if (!/^[A-Z]{2}$/.test(region)) return;
+  try {
+    window.localStorage.setItem(REGION_STORAGE_KEY, region);
+  } catch {
+    // The in-memory choice still applies for this page if we also set it below.
+  }
+  window.dispatchEvent(new Event(REGION_EVENT));
+}
+
+export function countryName(code: string): string {
+  return WATCH_COUNTRIES.find((country) => country.code === code)?.name ?? code;
+}
+
+/** Region whose streaming catalog TMDB should use. A saved choice wins over the browser language. */
+export function watchRegion(): string {
+  return readStoredRegion() || detectedRegion();
+}
+
+export function serviceForProviders(providerIds: number[]): (typeof STREAMING_SERVICES)[number] | null {
+  for (const service of STREAMING_SERVICES) {
+    const ids = service.providers.split("|").map((id) => Number(id));
+    if (providerIds.some((id) => ids.includes(id))) return service;
+  }
+  return null;
 }
