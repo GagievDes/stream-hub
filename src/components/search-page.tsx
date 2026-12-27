@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { MediaCard } from "@/components/media-card";
+import { ServiceFilter } from "@/components/service-filter";
 import { TvRow, TvRowSkeleton, mediaToTvCard } from "@/components/tv-row";
 import { useTvMode } from "@/components/use-tv-mode";
+import { STREAMING_SERVICES } from "@/lib/categories";
 import { searchLiveChannels, LIVE_CATEGORIES, type LiveChannel } from "@/lib/live-channels";
-import { searchAll } from "@/lib/tmdb";
+import { mapLimit, searchAll, titleOnService } from "@/lib/tmdb";
 import type { MediaItem } from "@/lib/types";
 
 export function SearchPage() {
@@ -21,6 +23,9 @@ export function SearchPage() {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [service, setService] = useState("all");
+  const [visible, setVisible] = useState<MediaItem[]>([]);
+  const [filtering, setFiltering] = useState(false);
 
   useEffect(() => {
     setValue(query);
@@ -57,9 +62,38 @@ export function SearchPage() {
     };
   }, [trimmed]);
 
-  const movies = items.filter((item) => item.mediaType === "movie");
-  const series = items.filter((item) => item.mediaType === "tv");
-  const channels = searchLiveChannels(trimmed);
+  useEffect(() => {
+    if (service === "all") {
+      setVisible(items);
+      setFiltering(false);
+      return;
+    }
+    const providers = STREAMING_SERVICES.find((entry) => entry.id === service)?.providers;
+    if (!providers) {
+      setVisible(items);
+      return;
+    }
+    let active = true;
+    setFiltering(true);
+    void mapLimit(items, 4, async (item) => {
+      try {
+        return (await titleOnService(item.mediaType, item.id, providers)) ? item : null;
+      } catch {
+        return null;
+      }
+    }).then((next) => {
+      if (!active) return;
+      setVisible(next.filter((item): item is MediaItem => item != null));
+      setFiltering(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [items, service]);
+
+  const movies = visible.filter((item) => item.mediaType === "movie");
+  const series = visible.filter((item) => item.mediaType === "tv");
+  const channels = service === "all" ? searchLiveChannels(trimmed) : [];
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -90,11 +124,13 @@ export function SearchPage() {
         />
       </form>
 
+      <ServiceFilter value={service} onChange={setService} />
+
       {!trimmed ? null : error ? (
         <div className="rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
           {error}
         </div>
-      ) : loading ? (
+      ) : loading || filtering ? (
         tv ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {Array.from({ length: 8 }).map((_, index) => (

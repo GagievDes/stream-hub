@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ServiceFilter } from "@/components/service-filter";
 import Link from "next/link";
 import { Info, Play } from "lucide-react";
 import { TvRow, TvRowSkeleton, mediaToTvCard, type TvCard } from "@/components/tv-row";
@@ -11,7 +12,9 @@ import {
   removeContinueItem,
   type ContinueItem,
 } from "@/lib/continue-watching";
-import { watchHref } from "@/lib/paths";
+import { REGION_EVENT } from "@/lib/categories";
+import { MY_LIST_EVENT, myListToMedia, readMyList, removeMyListItem } from "@/lib/my-list";
+import { shelfHref, watchHref } from "@/lib/paths";
 import { TV_HOME_ROWS } from "@/lib/tv-rows";
 import { backdropUrl, discoverByProvider, getCatalog, getDetails, mapLimit, yearFromDate } from "@/lib/tmdb";
 import type { MediaDetails, MediaItem } from "@/lib/types";
@@ -48,44 +51,71 @@ export function TvHome() {
   const [featured, setFeatured] = useState<MediaItem | null>(null);
   const [details, setDetails] = useState<MediaDetails | null>(null);
   const [continued, setContinued] = useState<ContinueItem[]>([]);
+  const [saved, setSaved] = useState<ReturnType<typeof readMyList>>([]);
+  const [service, setService] = useState("all");
+  const [regionTick, setRegionTick] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const refresh = () => setContinued(readContinueList());
+    const refresh = () => {
+      setContinued(readContinueList());
+      setSaved(readMyList());
+    };
     refresh();
     window.addEventListener("strain-continue-updated", refresh);
+    window.addEventListener(MY_LIST_EVENT, refresh);
     window.addEventListener("storage", refresh);
     return () => {
       window.removeEventListener("strain-continue-updated", refresh);
+      window.removeEventListener(MY_LIST_EVENT, refresh);
       window.removeEventListener("storage", refresh);
     };
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
+    const sync = () => setRegionTick((value) => value + 1);
+    window.addEventListener(REGION_EVENT, sync);
+    return () => window.removeEventListener(REGION_EVENT, sync);
+  }, []);
 
-    void (async () => {
-      const loaded = await mapLimit(TV_HOME_ROWS, 6, async (row) => {
-        try {
-          const items =
-            row.providerIds && row.sort
-              ? await discoverByProvider(row.mediaType, row.providerIds, row.sort)
-              : await getCatalog(row.mediaType, row.catalog ?? "popular");
-          return { key: row.key, title: row.title, items };
-        } catch {
-          return { key: row.key, title: row.title, items: [] as MediaItem[] };
-        }
+  useEffect(() => {
+    let cancelled = false;
+    setGroups([]);
+    setFeatured(null);
+    setFailed(false);
+
+    void mapLimit(TV_HOME_ROWS, 6, async (row) => {
+      let items: MediaItem[] = [];
+      try {
+        items =
+          row.providerIds && row.sort
+            ? await discoverByProvider(row.mediaType, row.providerIds, row.sort)
+            : await getCatalog(row.mediaType, row.catalog ?? "popular");
+      } catch {
+        items = [];
+      }
+      if (cancelled) return { key: row.key, title: row.title, items };
+      setGroups((current) => {
+        const next = current ? [...current] : [];
+        const index = next.findIndex((group) => group.key === row.key);
+        const entry = { key: row.key, title: row.title, items };
+        if (index >= 0) next[index] = entry;
+        else next.push(entry);
+        setFeatured((current) => current ?? pickFeatured(next));
+        return next;
       });
+      return { key: row.key, title: row.title, items };
+    }).then((loaded) => {
       if (cancelled) return;
       setGroups(loaded);
       setFeatured(pickFeatured(loaded));
       setFailed(loaded.every((row) => row.items.length === 0));
-    })();
+    });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [regionTick]);
 
   useEffect(() => {
     if (!featured) return;
@@ -112,7 +142,7 @@ export function TvHome() {
 
   return (
     <main className="tv-home">
-      {groups == null ? (
+      {groups == null || (groups.length === 0 && !featured && !failed) ? (
         <section className="tv-hero tv-hero-loading" aria-hidden="true">
           <div className="tv-hero-copy">
             <div className="tv-skel tv-skel-kicker" />
@@ -157,21 +187,39 @@ export function TvHome() {
       )}
 
       <div className="tv-rows">
+        <ServiceFilter value={service} onChange={setService} />
         <TvRow title="Continue Watching" cards={continueCards(continued)} />
-        {groups == null ? (
+        <TvRow
+          title="My List"
+          cards={saved.map((item) => ({
+            ...mediaToTvCard(myListToMedia(item)),
+            onRemove: () => removeMyListItem(item.mediaType, item.id),
+          }))}
+        />
+        {groups == null || groups.length < TV_HOME_ROWS.length ? (
           <>
             <TvRowSkeleton />
             <TvRowSkeleton />
-            <TvRowSkeleton />
           </>
-        ) : (
-          groups.map((group) => (
-            <TvRow
-              key={group.key}
-              title={group.title}
-              cards={group.items.map(mediaToTvCard)}
-            />
-          ))
+        ) : null}
+        {groups == null ? null : (
+          TV_HOME_ROWS.filter((row) => service === "all" || row.key.startsWith(`${service}-`)).map((row) => {
+            const group = groups.find((item) => item.key === row.key);
+            if (!group) return null;
+            const shelfKey = row.catalog
+              ? row.catalog
+              : row.providerIds
+                ? row.key.replace(`-${row.mediaType}-`, "-")
+                : "";
+            return (
+              <TvRow
+                key={group.key}
+                title={group.title}
+                cards={group.items.map(mediaToTvCard)}
+                seeAllHref={shelfKey ? shelfHref(row.mediaType, shelfKey) : undefined}
+              />
+            );
+          })
         )}
       </div>
     </main>

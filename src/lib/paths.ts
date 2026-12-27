@@ -19,3 +19,8 @@ export function watchHref(
 export function personHref(id: number): string {
   return `/person/bio?id=${id}`;
 }
+
+export function shelfHref(mediaType: MediaType, key: string): string {
+  const qs = new URLSearchParams({ type: mediaType, key });
+  return `/shelf?${qs.toString()}`;
+}

@@ -8,7 +8,7 @@ import {
   mockSearch,
   mockTvSeasons,
 } from "./mock-data";
-import { watchRegion, type CatalogKey, type CatalogShelf, type PopularWindow, type ProviderSort } from "./categories";
+import { serviceForProviders, watchRegion, type CatalogKey, type CatalogShelf, type PopularWindow, type ProviderSort } from "./categories";
 import type {
   CastMember,
   MediaDetails,
@@ -193,13 +193,14 @@ function dateRange(window: Exclude<PopularWindow, "now">) {
 
 async function discoverTitles(
   type: MediaType,
-  options: { window: PopularWindow; genreId?: number },
+  options: { window: PopularWindow; genreId?: number; page?: number },
 ): Promise<MediaItem[]> {
   if (isUsingMockData()) return mockPopular(type);
 
   const params: Record<string, string> = {
     sort_by: "popularity.desc",
     include_adult: "false",
+    page: String(options.page ?? 1),
     "vote_count.gte": options.window === "now" ? "40" : "1",
   };
   if (options.genreId) params.with_genres = String(options.genreId);
@@ -256,9 +257,11 @@ async function discoverProvider(
   providerIds: string,
   sort: ProviderSort,
   recentOnly: boolean,
+  page = 1,
 ): Promise<MediaItem[]> {
   const params: Record<string, string> = {
     include_adult: "false",
+    page: String(page),
     watch_region: watchRegion(),
     with_watch_providers: providerIds,
     with_watch_monetization_types: "flatrate|free|ads",
@@ -294,14 +297,66 @@ export async function discoverByProvider(
   type: MediaType,
   providerIds: string,
   sort: ProviderSort,
+  page = 1,
 ): Promise<MediaItem[]> {
   if (isUsingMockData()) return mockPopular(type);
 
-  if (sort === "popular") return discoverProvider(type, providerIds, sort, false);
+  if (sort === "popular") return discoverProvider(type, providerIds, sort, false, page);
 
-  const recent = await discoverProvider(type, providerIds, sort, true);
-  if (recent.length >= 8) return recent;
-  return discoverProvider(type, providerIds, sort, false);
+  const recent = await discoverProvider(type, providerIds, sort, true, page);
+  if (page > 1 || recent.length >= 8) return recent;
+  return discoverProvider(type, providerIds, sort, false, page);
+}
+
+type WatchOffer = { provider_id: number; provider_name: string };
+
+type WatchRegionOffers = {
+  flatrate?: WatchOffer[];
+  free?: WatchOffer[];
+  ads?: WatchOffer[];
+};
+
+const providerCache = new Map<string, number[]>();
+
+/** Provider ids that include this title in the current region. */
+export async function getIncludedProviderIds(type: MediaType, id: number): Promise<number[]> {
+  const region = watchRegion();
+  const key = `${type}:${id}:${region}`;
+  const cached = providerCache.get(key);
+  if (cached) return cached;
+  if (isUsingMockData()) return [];
+
+  const data = await tmdbFetch<{ results?: Record<string, WatchRegionOffers> }>(
+    `/${type}/${id}/watch/providers`,
+  );
+  const offers = data.results?.[region];
+  const ids = [...(offers?.flatrate ?? []), ...(offers?.free ?? []), ...(offers?.ads ?? [])].map(
+    (offer) => offer.provider_id,
+  );
+  providerCache.set(key, ids);
+  return ids;
+}
+
+/** Service names for the title page, using our short names when we know the provider. */
+export async function getTitleServices(type: MediaType, id: number): Promise<string[]> {
+  const ids = await getIncludedProviderIds(type, id);
+  const names: string[] = [];
+  for (const idValue of ids) {
+    const service = serviceForProviders([idValue]);
+    const name = service?.name;
+    if (name && !names.includes(name)) names.push(name);
+  }
+  return names;
+}
+
+export async function titleOnService(
+  type: MediaType,
+  id: number,
+  providerIds: string,
+): Promise<boolean> {
+  const wanted = providerIds.split("|").map((value) => Number(value));
+  const ids = await getIncludedProviderIds(type, id);
+  return ids.some((idValue) => wanted.includes(idValue));
 }
 
 /** Run async work with a small cap so a page of shelves does not open dozens of requests at once. */
@@ -324,16 +379,21 @@ export async function mapLimit<T, R>(
   return out;
 }
 
-export async function getShelf(type: MediaType, shelf: CatalogShelf): Promise<MediaItem[]> {
+export async function getShelf(
+  type: MediaType,
+  shelf: CatalogShelf,
+  page = 1,
+): Promise<MediaItem[]> {
   if (shelf.providerIds && shelf.sort) {
-    return discoverByProvider(type, shelf.providerIds, shelf.sort);
+    return discoverByProvider(type, shelf.providerIds, shelf.sort, page);
   }
-  return getCatalog(type, shelf.key as CatalogKey);
+  return getCatalog(type, shelf.key as CatalogKey, page);
 }
 
 export async function getCatalog(
   type: MediaType,
   catalog: CatalogKey,
+  page = 1,
 ): Promise<MediaItem[]> {
   if (isUsingMockData()) {
     // Demo mode reuses the curated popular list for every shelf.
@@ -343,13 +403,14 @@ export async function getCatalog(
   if (catalog === "popular_month" || catalog === "popular_year") {
     return discoverTitles(type, {
       window: catalog === "popular_month" ? "month" : "year",
+      page,
     });
   }
 
   if (catalog === "trending") {
     const data = await tmdbFetch<{
       results: (TmdbMovieResult | TmdbTvResult)[];
-    }>(`/trending/${type}/week`);
+    }>(`/trending/${type}/week`, { page: String(page) });
     return data.results.map((item) =>
       type === "movie"
         ? mapMovie(item as TmdbMovieResult)
@@ -364,7 +425,7 @@ export async function getCatalog(
         : catalog === "now_playing"
           ? "/movie/now_playing"
           : "/movie/popular";
-    const data = await tmdbFetch<{ results: TmdbMovieResult[] }>(path);
+    const data = await tmdbFetch<{ results: TmdbMovieResult[] }>(path, { page: String(page) });
     return data.results.map(mapMovie);
   }
 
@@ -374,7 +435,7 @@ export async function getCatalog(
       : catalog === "on_the_air"
         ? "/tv/on_the_air"
         : "/tv/popular";
-  const data = await tmdbFetch<{ results: TmdbTvResult[] }>(path);
+  const data = await tmdbFetch<{ results: TmdbTvResult[] }>(path, { page: String(page) });
   return data.results.map(mapTv);
 }
 

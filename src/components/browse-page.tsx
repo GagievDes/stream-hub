@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { GenreShelf } from "@/components/browse-catalog";
 import { TvLibrary } from "@/components/tv-library";
 import { useTvMode } from "@/components/use-tv-mode";
-import { catalogShelves } from "@/lib/categories";
+import { REGION_EVENT, catalogShelves } from "@/lib/categories";
 import { readContinueList } from "@/lib/continue-watching";
 import { syncCatalogPosters } from "@/lib/poster-cache";
 import { getShelf, mapLimit, searchMedia } from "@/lib/tmdb";
@@ -40,6 +40,13 @@ function BrowsePageInner({ mediaType }: { mediaType: MediaType }) {
   const [catalogs, setCatalogs] = useState<Record<string, MediaItem[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [regionTick, setRegionTick] = useState(0);
+
+  useEffect(() => {
+    const sync = () => setRegionTick((value) => value + 1);
+    window.addEventListener(REGION_EVENT, sync);
+    return () => window.removeEventListener(REGION_EVENT, sync);
+  }, []);
 
   useLayoutEffect(() => {
     setReady(true);
@@ -88,7 +95,7 @@ function BrowsePageInner({ mediaType }: { mediaType: MediaType }) {
     return () => {
       active = false;
     };
-  }, [mediaType, searching, trimmed, shelves]);
+  }, [mediaType, searching, trimmed, shelves, regionTick]);
 
   useEffect(() => {
     if (tv || searching) return;
@@ -116,7 +123,7 @@ function BrowsePageInner({ mediaType }: { mediaType: MediaType }) {
       error={error}
       loading={loading}
     >
-      {!tv && !loading && !error && !searching ? <GenreShelf mediaType={mediaType} /> : null}
+      {!loading && !error && !searching ? <GenreShelf mediaType={mediaType} /> : null}
     </TvLibrary>
   );
 

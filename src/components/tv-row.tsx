@@ -29,7 +29,15 @@ export function mediaToTvCard(item: MediaItem): TvCard {
   };
 }
 
-export function TvRow({ title, cards }: { title: string; cards: TvCard[] }) {
+export function TvRow({
+  title,
+  cards,
+  seeAllHref,
+}: {
+  title: string;
+  cards: TvCard[];
+  seeAllHref?: string;
+}) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [canLeft, setCanLeft] = useState(false);
@@ -89,9 +97,16 @@ export function TvRow({ title, cards }: { title: string; cards: TvCard[] }) {
 
   return (
     <section className="tv-row" aria-labelledby={titleId}>
-      <h2 id={titleId} className="tv-row-title">
-        {title}
-      </h2>
+      <div className="tv-row-head">
+        <h2 id={titleId} className="tv-row-title">
+          {title}
+        </h2>
+        {seeAllHref ? (
+          <Link href={seeAllHref} className="tv-see-all">
+            See all
+          </Link>
+        ) : null}
+      </div>
       <div className="tv-row-frame">
         {canLeft ? (
           <button
