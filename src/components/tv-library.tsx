@@ -10,7 +10,7 @@ import {
   removeContinueItem,
   type ContinueItem,
 } from "@/lib/continue-watching";
-import type { CatalogKey, CatalogShelf } from "@/lib/categories";
+import type { CatalogShelf } from "@/lib/categories";
 import type { MediaItem, MediaType } from "@/lib/types";
 
 export function TvLibrary({
@@ -32,7 +32,7 @@ export function TvLibrary({
   trimmed: string;
   searching: boolean;
   shelves: CatalogShelf[];
-  catalogs: Record<CatalogKey, MediaItem[]>;
+  catalogs: Record<string, MediaItem[]>;
   searchItems: MediaItem[];
   error: string | null;
   loading: boolean;

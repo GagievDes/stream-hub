@@ -8,7 +8,7 @@ import {
   mockSearch,
   mockTvSeasons,
 } from "./mock-data";
-import type { CatalogKey, PopularWindow } from "./categories";
+import { watchRegion, type CatalogKey, type CatalogShelf, type PopularWindow, type ProviderSort } from "./categories";
 import type {
   CastMember,
   MediaDetails,
@@ -243,6 +243,92 @@ export async function discoverByGenre(
   window: PopularWindow,
 ): Promise<MediaItem[]> {
   return discoverTitles(type, { window, genreId });
+}
+
+function daysAgo(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return formatDate(date);
+}
+
+async function discoverProvider(
+  type: MediaType,
+  providerIds: string,
+  sort: ProviderSort,
+  recentOnly: boolean,
+): Promise<MediaItem[]> {
+  const params: Record<string, string> = {
+    include_adult: "false",
+    watch_region: watchRegion(),
+    with_watch_providers: providerIds,
+    with_watch_monetization_types: "flatrate|free|ads",
+    sort_by:
+      sort === "popular" || recentOnly
+        ? "popularity.desc"
+        : type === "movie"
+          ? "primary_release_date.desc"
+          : "first_air_date.desc",
+    "vote_count.gte": sort === "new" ? "8" : "20",
+  };
+
+  const today = formatDate(new Date());
+  if (type === "movie") {
+    params["primary_release_date.lte"] = today;
+    if (recentOnly) params["primary_release_date.gte"] = daysAgo(180);
+  } else {
+    params["first_air_date.lte"] = today;
+    params.include_null_first_air_dates = "false";
+    if (recentOnly) params["first_air_date.gte"] = daysAgo(180);
+  }
+
+  if (type === "movie") {
+    const data = await tmdbFetch<{ results: TmdbMovieResult[] }>("/discover/movie", params);
+    return data.results.map(mapMovie);
+  }
+  const data = await tmdbFetch<{ results: TmdbTvResult[] }>("/discover/tv", params);
+  return data.results.map(mapTv);
+}
+
+/** Titles included with a streaming service in the viewer's region. */
+export async function discoverByProvider(
+  type: MediaType,
+  providerIds: string,
+  sort: ProviderSort,
+): Promise<MediaItem[]> {
+  if (isUsingMockData()) return mockPopular(type);
+
+  if (sort === "popular") return discoverProvider(type, providerIds, sort, false);
+
+  const recent = await discoverProvider(type, providerIds, sort, true);
+  if (recent.length >= 8) return recent;
+  return discoverProvider(type, providerIds, sort, false);
+}
+
+/** Run async work with a small cap so a page of shelves does not open dozens of requests at once. */
+export async function mapLimit<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      out[index] = await fn(items[index]);
+    }
+  }
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () => worker());
+  await Promise.all(workers);
+  return out;
+}
+
+export async function getShelf(type: MediaType, shelf: CatalogShelf): Promise<MediaItem[]> {
+  if (shelf.providerIds && shelf.sort) {
+    return discoverByProvider(type, shelf.providerIds, shelf.sort);
+  }
+  return getCatalog(type, shelf.key as CatalogKey);
 }
 
 export async function getCatalog(

@@ -6,10 +6,10 @@ import { useSearchParams } from "next/navigation";
 import { GenreShelf } from "@/components/browse-catalog";
 import { TvLibrary } from "@/components/tv-library";
 import { useTvMode } from "@/components/use-tv-mode";
-import { catalogShelves, type CatalogKey } from "@/lib/categories";
+import { catalogShelves } from "@/lib/categories";
 import { readContinueList } from "@/lib/continue-watching";
 import { syncCatalogPosters } from "@/lib/poster-cache";
-import { getCatalog, searchMedia } from "@/lib/tmdb";
+import { getShelf, mapLimit, searchMedia } from "@/lib/tmdb";
 import type { MediaItem, MediaType } from "@/lib/types";
 
 export function BrowsePage({ mediaType }: { mediaType: MediaType }) {
@@ -37,9 +37,7 @@ function BrowsePageInner({ mediaType }: { mediaType: MediaType }) {
   const searching = trimmed.length > 0;
 
   const [searchItems, setSearchItems] = useState<MediaItem[]>([]);
-  const [catalogs, setCatalogs] = useState<Record<CatalogKey, MediaItem[]>>(
-    {} as Record<CatalogKey, MediaItem[]>,
-  );
+  const [catalogs, setCatalogs] = useState<Record<string, MediaItem[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -58,24 +56,29 @@ function BrowsePageInner({ mediaType }: { mediaType: MediaType }) {
           const items = await searchMedia(mediaType, trimmed);
           if (!active) return;
           setSearchItems(items);
-          setCatalogs({} as Record<CatalogKey, MediaItem[]>);
+          setCatalogs({});
         } else {
-          const entries = await Promise.all(
-            shelves.map(async (shelf) => {
-              const items = await getCatalog(mediaType, shelf.key);
+          let failures = 0;
+          const entries = await mapLimit(shelves, 6, async (shelf) => {
+            try {
+              const items = await getShelf(mediaType, shelf);
               return [shelf.key, items] as const;
-            }),
-          );
+            } catch {
+              failures += 1;
+              return [shelf.key, [] as MediaItem[]] as const;
+            }
+          });
           if (!active) return;
           setSearchItems([]);
-          setCatalogs(
-            Object.fromEntries(entries) as Record<CatalogKey, MediaItem[]>,
-          );
+          setCatalogs(Object.fromEntries(entries));
+          if (failures === shelves.length) {
+            setError("Failed to load titles");
+          }
         }
       } catch (e) {
         if (!active) return;
         setSearchItems([]);
-        setCatalogs({} as Record<CatalogKey, MediaItem[]>);
+        setCatalogs({});
         setError(e instanceof Error ? e.message : "Failed to load titles");
       } finally {
         if (active) setLoading(false);
